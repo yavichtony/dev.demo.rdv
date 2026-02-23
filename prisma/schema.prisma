@@ -1,0 +1,53 @@
+// Prisma schema - Medical Appointment Management
+// Database: SQLite (local demo)
+// Note: SQLite does not support enums - status stored as String
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Patient {
+  id          Int          @id @default(autoincrement())
+  nom         String
+  email       String       @unique
+  rendezvous  RendezVous[]
+  createdAt   DateTime     @default(now())
+}
+
+model Medecin {
+  id          Int          @id @default(autoincrement())
+  nom         String
+  specialite  String
+  creneaux    Creneau[]
+  rendezvous  RendezVous[]
+}
+
+model Creneau {
+  id          Int          @id @default(autoincrement())
+  medecinId   Int
+  medecin     Medecin      @relation(fields: [medecinId], references: [id], onDelete: Cascade)
+  date        String       // Format: YYYY-MM-DD
+  heureDebut  String       // Format: HH:MM
+  heureFin    String       // Format: HH:MM
+  disponible  Boolean      @default(true)
+  rendezvous  RendezVous?
+}
+
+model RendezVous {
+  id          Int        @id @default(autoincrement())
+  patientId   Int
+  patient     Patient    @relation(fields: [patientId], references: [id])
+  medecinId   Int
+  medecin     Medecin    @relation(fields: [medecinId], references: [id])
+  creneauId   Int        @unique
+  creneau     Creneau    @relation(fields: [creneauId], references: [id])
+  motif       String     @default("Consultation")
+  // status: EN_ATTENTE | CONFIRME | ANNULE | TERMINE
+  status      String     @default("EN_ATTENTE")
+  createdAt   DateTime   @default(now())
+}
